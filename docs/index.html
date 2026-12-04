@@ -143,7 +143,7 @@
 <script>
 const tg = window.Telegram?.WebApp;
 // Внутри Telegram есть своя нижняя кнопка; запасная нужна только в обычном браузере
-const inTelegram = !!tg && tg.platform && tg.platform !== 'unknown';
+const inTelegram = (!!tg && !!tg.platform && tg.platform !== 'unknown') || !!window.TelegramWebviewProxy || window.parent !== window;
 tg?.ready(); tg?.expand();
 
 const STATIONS = [
