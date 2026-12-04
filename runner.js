@@ -7,6 +7,7 @@ import { createFileStore } from './lib/memstore.js';
 import { handleUpdate } from './lib/bot.js';
 import { runCheck } from './lib/checker.js';
 import { tg } from './lib/telegram.js';
+import { fetchTrains } from './lib/railway.js';
 
 if (!process.env.BOT_TOKEN) {
   console.error('Нет BOT_TOKEN');
@@ -30,6 +31,17 @@ await tg('setMyCommands', {
     { command: 'start', description: 'Меню' },
   ],
 });
+
+// Пробный запрос: видно в логах, пускает ли сайт Uzrailways этот сервер
+try {
+  const d = new Date(Date.now() + 5 * 3600e3 + 3 * 86400e3).toISOString().slice(0, 10);
+  const t0 = Date.now();
+  const trains = await fetchTrains('2900700', '2900000', d);
+  log(`связь с railway.uz OK (${Date.now() - t0} мс): Самарканд→Ташкент ${d}, поездов ${trains.length}: ` +
+    trains.map((t) => `${t.number} мест ${t.seats}`).join(', '));
+} catch (e) {
+  log('связь с railway.uz НЕ работает:', e.message);
+}
 
 let offset = (await store.get('tg:offset')) || 0;
 let lastCheck = 0;
