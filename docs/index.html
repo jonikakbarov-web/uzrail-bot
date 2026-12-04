@@ -142,6 +142,8 @@
 
 <script>
 const tg = window.Telegram?.WebApp;
+// Внутри Telegram есть своя нижняя кнопка; запасная нужна только в обычном браузере
+const inTelegram = !!tg && tg.platform && tg.platform !== 'unknown';
 tg?.ready(); tg?.expand();
 
 const STATIONS = [
@@ -248,7 +250,7 @@ function submit() {
   if (!validate()) { $('err').textContent = 'Выбери откуда, куда и дату.'; tg?.HapticFeedback?.notificationOccurred('error'); return; }
   const payload = { op: 'add', ...state, train: $('train').value.trim() };
   localStorage.setItem('last', JSON.stringify({ from: state.from, to: state.to, adults: state.adults, children: state.children, infants: state.infants, cls: state.cls }));
-  if (tg?.sendData && tg.initData !== undefined) {
+  if (inTelegram && tg.sendData) {
     try { tg.sendData(JSON.stringify(payload)); return; } catch (e) {}
   }
   $('err').textContent = 'Открой приложение кнопкой «🚆 Открыть приложение» внизу чата с ботом.';
@@ -286,7 +288,7 @@ function tab(which) {
   $('pSearch').hidden = which !== 'search';
   $('pList').hidden = which !== 'list';
   if (tg?.MainButton) which === 'search' ? tg.MainButton.show() : tg.MainButton.hide();
-  $('fallbackBtn').style.display = !tg?.initData && which === 'search' ? 'block' : 'none';
+  $('fallbackBtn').style.display = !inTelegram && which === 'search' ? 'block' : 'none';
 }
 $('tabSearch').onclick = () => tab('search');
 $('tabList').onclick = () => tab('list');
