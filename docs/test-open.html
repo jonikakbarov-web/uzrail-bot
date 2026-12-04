@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка: открывается ли приложение</title>
+<style>
+  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; background: #f2f3f5; color: #14171a; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #5f6670; margin: 0 0 16px; font-size: 14px; }
+  a { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; text-decoration: none; color: #14171a; font-weight: 600; }
+  a span { color: #8a9099; font-weight: 400; font-size: 13px; }
+  .n { color: #e8590c; margin-right: 10px; }
+</style>
+</head>
+<body>
+<h1>Какая ссылка открывает Uzrailways?</h1>
+<p>Нажимай по очереди. Если телефон спросит «Открыть в приложении?» или сразу откроет приложение Uzrailways — запомни номер и напиши его мне. Если ничего не происходит или ошибка — просто жми следующий.</p>
+<div id="list"></div>
+<script>
+const schemes = [
+  'uzrailway://', 'uzrailways://', 'uzrailwaytickets://', 'uzrailway-tickets://',
+  'com.axonlogic.uzrailway://', 'axonlogic://', 'uzrailpass://', 'eticket://',
+  'railwayuz://', 'uzjd://', 'temiryol://', 'railway://',
+];
+const box = document.getElementById('list');
+schemes.forEach((s, i) => {
+  const a = document.createElement('a');
+  a.href = s;
+  a.innerHTML = `<b><span class="n">${i + 1}</span>${s}</b><span>проверить</span>`;
+  box.append(a);
+});
+</script>
+</body>
+</html>
