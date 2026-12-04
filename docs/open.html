@@ -45,7 +45,7 @@
   if (q.get('n')) {
     const d = (q.get('d') || '').split('-').reverse().join('.');
     document.getElementById('card').hidden = false;
-    document.getElementById('cTrain').textContent = `🚆 ${q.get('n')} ${q.get('b') || ''}`;
+    document.getElementById('cTrain').textContent = `🚆 ${q.get('b') || 'Поезд'} №${q.get('n')}`;
     document.getElementById('cRoute').textContent = `${ST[q.get('f')] || q.get('f')} → ${ST[q.get('t')] || q.get('t')}`;
     document.getElementById('cMeta').textContent = [d, `${q.get('dep')} → ${q.get('arr')}`, q.get('k'), `свободно ${q.get('s')}`, q.get('p') ? `нужно мест: ${q.get('p')}` : ''].filter(Boolean).join(' · ');
     document.title = `Поезд ${q.get('n')} — открываю Uzrailways`;
