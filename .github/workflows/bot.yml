@@ -38,6 +38,7 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ALLOWED_USERS: ${{ vars.ALLOWED_USERS }}
           RUN_SECONDS: 270
+          CHECK_INTERVAL_SEC: 30
 
       - name: Save state
         if: always()
