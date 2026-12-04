@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   run:
@@ -46,3 +47,10 @@ jobs:
         with:
           path: data
           key: state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Start next run
+        if: always()
+        run: gh workflow run bot.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
