@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Поезд-сторож</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --card: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #14171a);
+    --hint: var(--tg-theme-hint-color, #8a9099);
+    --accent: #e8590c;
+    --accent-soft: color-mix(in srgb, #e8590c 14%, transparent);
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
+    --ok: #2f9e44; --bad: #e03131;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 96px; }
+  header { padding: 18px 16px 6px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+  header p { margin: 4px 0 0; color: var(--hint); font-size: 13px; }
+  .tabs { display: flex; gap: 6px; margin: 12px 16px; padding: 4px; background: var(--line); border-radius: 12px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: var(--text); padding: 9px; border-radius: 9px; font: inherit; font-weight: 600; }
+  .tabs button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card { background: var(--card); margin: 10px 16px; border-radius: 16px; padding: 4px 14px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .lbl { font-size: 12px; color: var(--hint); text-transform: uppercase; letter-spacing: .4px; }
+  .val { font-size: 17px; font-weight: 600; }
+  .grow { flex: 1; min-width: 0; }
+  .pick { cursor: pointer; }
+  .ph { color: var(--hint); font-weight: 500; }
+  .swap { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 18px; }
+  .ico { width: 28px; text-align: center; font-size: 18px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 0 12px; }
+  .chip { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type=date], input[type=text] { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; font-weight: 600; padding: 0; outline: none; }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 20px; font-weight: 700; }
+  .stepper button:disabled { opacity: .3; }
+  .stepper b { min-width: 18px; text-align: center; font-size: 17px; }
+  .sub { font-size: 12px; color: var(--hint); }
+  .note { margin: 4px 20px 0; font-size: 12px; color: var(--hint); }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75vh; background: var(--card); border-radius: 18px 18px 0 0; z-index: 11; transform: translateY(100%); transition: transform .22s ease; display: flex; flex-direction: column; }
+  .sheet.on { transform: none; }
+  .sheet h3 { margin: 16px 16px 8px; }
+  .sheet input { margin: 0 16px 8px; width: auto; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-weight: 500; }
+  .sheet ul { list-style: none; margin: 0; padding: 0 0 24px; overflow: auto; }
+  .sheet li { padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .w { display: block; }
+  .wtop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .route { font-weight: 700; font-size: 16px; }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: var(--line); }
+  .badge.open { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .badge.soldout { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .meta { color: var(--hint); font-size: 13px; margin-top: 3px; }
+  .del { margin-top: 8px; border: 0; background: transparent; color: var(--bad); font: inherit; font-size: 14px; padding: 0; }
+  .empty { text-align: center; color: var(--hint); padding: 28px 10px; }
+  .fallback { position: fixed; left: 16px; right: 16px; bottom: 16px; border: 0; border-radius: 14px; padding: 15px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; font-size: 16px; display: none; }
+  .err { color: var(--bad); font-size: 13px; margin: 6px 20px; min-height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🚆 Поезд-сторож</h1>
+  <p>Скажу, как только появятся билеты, — купишь в приложении Uzrailways.</p>
+</header>
+
+<div class="tabs">
+  <button id="tabSearch" class="on">Новый поиск</button>
+  <button id="tabList">Мои <span id="cnt"></span></button>
+</div>
+
+<section id="pSearch">
+  <div class="card">
+    <div class="row">
+      <div class="ico">🟠</div>
+      <div class="grow pick" data-pick="from"><div class="lbl">Откуда</div><div class="val" id="vFrom"><span class="ph">Выбери станцию</span></div></div>
+      <button class="swap" id="swap" aria-label="Поменять">⇅</button>
+    </div>
+    <div class="row">
+      <div class="ico">📍</div>
+      <div class="grow pick" data-pick="to"><div class="lbl">Куда</div><div class="val" id="vTo"><span class="ph">Выбери станцию</span></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div class="ico">📅</div>
+      <div class="grow"><div class="lbl">Дата отправления</div><input type="date" id="date"></div>
+    </div>
+    <div class="chips" id="dateChips"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div class="grow"><div class="val" style="font-size:16px">Взрослые</div><div class="sub">со своим местом</div></div>
+      <div class="stepper" data-k="adults"><button>−</button><b>1</b><button>+</button></div>
+    </div>
+    <div class="row">
+      <div class="grow"><div class="val" style="font-size:16px">Дети</div><div class="sub">со своим местом, по детскому тарифу</div></div>
+      <div class="stepper" data-k="children"><button>−</button><b>0</b><button>+</button></div>
+    </div>
+    <div class="row">
+      <div class="grow"><div class="val" style="font-size:16px">Младенцы</div><div class="sub">без отдельного места, с взрослым</div></div>
+      <div class="stepper" data-k="infants"><button>−</button><b>0</b><button>+</button></div>
+    </div>
+  </div>
+  <div class="note">Возрастные границы и тарифы для детей смотри в правилах Uzrailways при покупке. Бот ищет поезд, где хватает мест на всех взрослых и детей в одном классе вагонов.</div>
+
+  <div class="card">
+    <div class="row" style="border:0;padding-bottom:6px"><div class="grow"><div class="lbl">Класс вагона</div></div></div>
+    <div class="chips" id="clsChips"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div class="ico">🚆</div>
+      <div class="grow"><div class="lbl">Номер поезда (необязательно)</div><input type="text" id="train" placeholder="Любой поезд" inputmode="text" maxlength="8"></div>
+    </div>
+  </div>
+  <div class="err" id="err"></div>
+</section>
+
+<section id="pList" hidden>
+  <div id="list"></div>
+</section>
+
+<button class="fallback" id="fallbackBtn">Следить за билетами</button>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <h3 id="sheetTitle">Станция</h3>
+  <input type="text" id="sheetSearch" placeholder="Поиск станции">
+  <ul id="sheetList"></ul>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+
+const STATIONS = [
+  ['2900000','Ташкент'],['2900001','Ташкент-Северный'],['2900002','Ташкент-Южный'],
+  ['2900700','Самарканд'],['2900800','Бухара'],['2900930','Навои'],['2900750','Карши'],
+  ['2900720','Джизак'],['2900850','Гулистан'],['2900255','Термез'],['2900790','Ургенч'],
+  ['2900172','Хива'],['2900680','Андижан'],['2900940','Наманган'],['2900880','Коканд'],
+];
+const name = (c) => (STATIONS.find((s) => s[0] === c) || [c, 'станция ' + c])[1];
+const CLASSES = [['any','Любой'],['econ','Эконом / сидячий'],['business','Бизнес'],['platz','Плацкарт'],['kupe','Купе'],['sv','СВ / люкс']];
+const $ = (id) => document.getElementById(id);
+
+const state = { from: '', to: '', date: '', adults: 1, children: 0, infants: 0, cls: 'any' };
+try { Object.assign(state, JSON.parse(localStorage.getItem('last') || '{}'), { date: '' }); } catch {}
+
+// ---- даты (по Ташкенту) ----
+const todayIso = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmt = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+const dateInput = $('date');
+dateInput.min = todayIso(); dateInput.max = addDays(todayIso(), 180);
+function renderDateChips() {
+  const t = todayIso();
+  const opts = [['Сегодня', t], ['Завтра', addDays(t, 1)], ['Послезавтра', addDays(t, 2)], ['Через неделю', addDays(t, 7)]];
+  $('dateChips').innerHTML = '';
+  for (const [l, v] of opts) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.date === v ? ' on' : '');
+    b.textContent = l;
+    b.onclick = () => { state.date = v; dateInput.value = v; renderDateChips(); validate(); tg?.HapticFeedback?.selectionChanged(); };
+    $('dateChips').append(b);
+  }
+}
+dateInput.onchange = () => { state.date = dateInput.value; renderDateChips(); validate(); };
+
+// ---- станции ----
+function renderStations() {
+  $('vFrom').innerHTML = state.from ? name(state.from) : '<span class="ph">Выбери станцию</span>';
+  $('vTo').innerHTML = state.to ? name(state.to) : '<span class="ph">Выбери станцию</span>';
+}
+let picking = null;
+function openSheet(which) {
+  picking = which;
+  $('sheetTitle').textContent = which === 'from' ? 'Откуда' : 'Куда';
+  $('sheetSearch').value = '';
+  fillSheet('');
+  $('sheetBg').style.display = 'block';
+  requestAnimationFrame(() => $('sheet').classList.add('on'));
+}
+function closeSheet() { $('sheet').classList.remove('on'); setTimeout(() => ($('sheetBg').style.display = 'none'), 200); }
+function fillSheet(q) {
+  const other = picking === 'from' ? state.to : state.from;
+  const ul = $('sheetList'); ul.innerHTML = '';
+  STATIONS.filter((s) => s[0] !== other && s[1].toLowerCase().includes(q.toLowerCase())).forEach(([code, n]) => {
+    const li = document.createElement('li'); li.textContent = n;
+    li.onclick = () => { state[picking] = code; renderStations(); closeSheet(); validate(); tg?.HapticFeedback?.selectionChanged(); };
+    ul.append(li);
+  });
+}
+document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = () => openSheet(el.dataset.pick)));
+$('sheetBg').onclick = closeSheet;
+$('sheetSearch').oninput = (e) => fillSheet(e.target.value);
+$('swap').onclick = () => { [state.from, state.to] = [state.to, state.from]; renderStations(); validate(); };
+
+// ---- пассажиры ----
+const LIMITS = { adults: [1, 4], children: [0, 3], infants: [0, 2] };
+function renderPax() {
+  document.querySelectorAll('.stepper').forEach((st) => {
+    const k = st.dataset.k, [min, max] = LIMITS[k];
+    const [minus, val, plus] = st.children;
+    val.textContent = state[k];
+    minus.disabled = state[k] <= min || (k === 'adults' && state.adults <= state.infants);
+    const seats = state.adults + state.children;
+    plus.disabled = state[k] >= max ||
+      ((k === 'adults' || k === 'children') && seats >= 4) ||
+      (k === 'infants' && state.infants >= state.adults);
+  });
+}
+document.querySelectorAll('.stepper').forEach((st) => {
+  const k = st.dataset.k;
+  st.children[0].onclick = () => { state[k]--; renderPax(); tg?.HapticFeedback?.selectionChanged(); };
+  st.children[2].onclick = () => { state[k]++; renderPax(); tg?.HapticFeedback?.selectionChanged(); };
+});
+
+// ---- класс ----
+function renderCls() {
+  $('clsChips').innerHTML = '';
+  for (const [v, l] of CLASSES) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.cls === v ? ' on' : '');
+    b.textContent = l;
+    b.onclick = () => { state.cls = v; renderCls(); tg?.HapticFeedback?.selectionChanged(); };
+    $('clsChips').append(b);
+  }
+}
+
+// ---- отправка ----
+function validate() {
+  const ok = state.from && state.to && state.from !== state.to && state.date && state.date >= todayIso();
+  if (tg?.MainButton) { ok ? tg.MainButton.enable() : tg.MainButton.disable(); tg.MainButton.color = ok ? '#e8590c' : '#9aa0a6'; }
+  return ok;
+}
+function submit() {
+  if (!validate()) { $('err').textContent = 'Выбери откуда, куда и дату.'; tg?.HapticFeedback?.notificationOccurred('error'); return; }
+  const payload = { op: 'add', ...state, train: $('train').value.trim() };
+  localStorage.setItem('last', JSON.stringify({ from: state.from, to: state.to, adults: state.adults, children: state.children, infants: state.infants, cls: state.cls }));
+  if (tg?.sendData && tg.initData !== undefined) {
+    try { tg.sendData(JSON.stringify(payload)); return; } catch (e) {}
+  }
+  $('err').textContent = 'Открой приложение кнопкой «🚆 Открыть приложение» внизу чата с ботом.';
+}
+
+// ---- мои отслеживания (бот передаёт их в адресе) ----
+const STATUS = { open: ['open', 'есть места'], soldout: ['soldout', 'мест нет'], none: ['', 'ещё не в продаже'], '': ['', 'проверяю…'] };
+const CLS_NAME = Object.fromEntries(CLASSES);
+let watches = [];
+try { watches = JSON.parse(new URLSearchParams(location.search).get('w') || '[]'); } catch {}
+function renderList() {
+  $('cnt').textContent = watches.length ? `(${watches.length})` : '';
+  const box = $('list'); box.innerHTML = '';
+  if (!watches.length) { box.innerHTML = '<div class="card empty">Пока ничего не отслеживается</div>'; return; }
+  watches.sort((a, b) => a.d.localeCompare(b.d)).forEach((w) => {
+    const [cls, label] = STATUS[w.s] || STATUS[''];
+    const pax = [`${w.a} взр.`, w.c ? `${w.c} дет.` : '', w.b ? `${w.b} млад.` : ''].filter(Boolean).join(' + ');
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `<div class="row w"><div class="wtop"><div class="route"></div><span class="badge ${cls}">${label}</span></div>
+      <div class="meta"></div><button class="del">Перестать следить</button></div>`;
+    card.querySelector('.route').textContent = `${name(w.f)} → ${name(w.t)}`;
+    card.querySelector('.meta').textContent = [fmt(w.d), w.n ? `поезд ${w.n}` : 'любой поезд', w.k !== 'any' ? CLS_NAME[w.k] : '', pax].filter(Boolean).join(' · ');
+    card.querySelector('.del').onclick = () => {
+      const go = () => tg?.sendData ? tg.sendData(JSON.stringify({ op: 'del', id: w.i })) : null;
+      tg?.showConfirm ? tg.showConfirm('Перестать следить за этим рейсом?', (yes) => yes && go()) : go();
+    };
+    box.append(card);
+  });
+}
+
+// ---- вкладки ----
+function tab(which) {
+  $('tabSearch').classList.toggle('on', which === 'search');
+  $('tabList').classList.toggle('on', which === 'list');
+  $('pSearch').hidden = which !== 'search';
+  $('pList').hidden = which !== 'list';
+  if (tg?.MainButton) which === 'search' ? tg.MainButton.show() : tg.MainButton.hide();
+  $('fallbackBtn').style.display = !tg?.initData && which === 'search' ? 'block' : 'none';
+}
+$('tabSearch').onclick = () => tab('search');
+$('tabList').onclick = () => tab('list');
+
+// ---- старт ----
+if (tg?.MainButton) {
+  tg.MainButton.setText('🔔 Следить за билетами');
+  tg.MainButton.onClick(submit);
+}
+$('fallbackBtn').onclick = submit;
+renderStations(); renderDateChips(); renderPax(); renderCls(); renderList();
+tab('search'); validate();
+</script>
+</body>
+</html>

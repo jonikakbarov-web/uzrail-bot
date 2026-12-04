@@ -124,4 +124,28 @@ globalThis.fetch = async (url, o) => (url.includes('railway') ? { ok: false, sta
 await cb('train:any');
 assert.match(lastText(), /не ответил/);
 
+// Мини-апп: добавление с пассажирами и классом
+globalThis.fetch = realFetch;
+for (const id of [...(kv.get('watches') || [])]) { kv.get('watches').delete(id); }
+kv.set('u:1', new Set());
+railwayResponse = sample;
+sent.length = 0;
+await handleUpdate({ message: { chat: { id: 1 }, from: { id: 1 }, web_app_data: { data: JSON.stringify({
+  op: 'add', from: '2900700', to: '2900000', date, train: '', adults: 2, children: 1, infants: 1, cls: 'business' }) } } });
+// бизнес распродан (0 мест) -> не уведомлять
+assert.ok(!sent.some((m) => /Билеты появились/.test(m.text || '')));
+const w2 = [...kv.get('watches')][0];
+assert.equal(kv.get(`w:${w2}`).status, 'soldout');
+assert.match(sent.find((m) => /Слежу/.test(m.text)).text, /бизнес · 2 взр\. \+ 1 дет\. \+ 1 млад\./);
+// меню содержит web_app кнопку со списком
+const kb = sent.find((m) => m.reply_markup?.keyboard)?.reply_markup.keyboard[0][0];
+assert.ok(kb.web_app.url.includes('%22k%22%3A%22business%22'));
+// эконом на 3 места есть (12) -> уведомление
+await handleUpdate({ message: { chat: { id: 1 }, from: { id: 1 }, web_app_data: { data: JSON.stringify({
+  op: 'add', from: '2900700', to: '2900000', date, adults: 3, cls: 'econ' }) } } });
+assert.ok(sent.some((m) => /Билеты появились/.test(m.text || '')));
+// удаление из мини-аппа
+await handleUpdate({ message: { chat: { id: 1 }, from: { id: 1 }, web_app_data: { data: JSON.stringify({ op: 'del', id: w2 }) } } });
+assert.ok(!kv.get('watches').has(w2));
+
 console.log('✅ Все тесты пройдены');
