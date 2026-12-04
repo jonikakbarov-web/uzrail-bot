@@ -18,7 +18,13 @@
 <div class="box">
   <div style="font-size:44px">🚆</div>
   <h1>Открываю приложение Uzrailways…</h1>
-  <p>Если не открылось само — нажми кнопку.</p>
+  <div id="card" hidden style="background:#fff;border-radius:14px;padding:14px;margin:0 0 14px;text-align:left">
+    <div style="font-size:13px;color:#8a9099">Твой поезд</div>
+    <div id="cTrain" style="font-size:22px;font-weight:800;margin:2px 0"></div>
+    <div id="cRoute" style="font-weight:600"></div>
+    <div id="cMeta" style="color:#5f6670;font-size:14px;margin-top:4px"></div>
+  </div>
+  <p>Если не открылось само — нажми кнопку. В приложении выбери этот поезд.</p>
   <a class="main" id="open" href="com.axonlogic.uzrailway://">Открыть приложение</a>
   <a class="alt" id="store" href="#">Установить приложение</a>
   <a class="alt" href="https://eticket.uzrailpass.uz/ru/home">Купить на сайте</a>
@@ -33,6 +39,17 @@
   const appUrl = isAndroid
     ? 'intent://#Intent;scheme=com.axonlogic.uzrailway;package=com.axonlogic.uzrailway;S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end'
     : SCHEME;
+  // Данные поезда из кнопки бота
+  const q = new URLSearchParams(location.search);
+  const ST = {'2900000':'Ташкент','2900001':'Ташкент-Северный','2900002':'Ташкент-Южный','2900700':'Самарканд','2900800':'Бухара','2900930':'Навои','2900750':'Карши','2900720':'Джизак','2900850':'Гулистан','2900255':'Термез','2900790':'Ургенч','2900172':'Хива','2900680':'Андижан','2900940':'Наманган','2900880':'Коканд'};
+  if (q.get('n')) {
+    const d = (q.get('d') || '').split('-').reverse().join('.');
+    document.getElementById('card').hidden = false;
+    document.getElementById('cTrain').textContent = `🚆 ${q.get('n')} ${q.get('b') || ''}`;
+    document.getElementById('cRoute').textContent = `${ST[q.get('f')] || q.get('f')} → ${ST[q.get('t')] || q.get('t')}`;
+    document.getElementById('cMeta').textContent = [d, `${q.get('dep')} → ${q.get('arr')}`, q.get('k'), `свободно ${q.get('s')}`, q.get('p') ? `нужно мест: ${q.get('p')}` : ''].filter(Boolean).join(' · ');
+    document.title = `Поезд ${q.get('n')} — открываю Uzrailways`;
+  }
   document.getElementById('open').href = appUrl;
   document.getElementById('store').href = store;
   window.location.href = appUrl;

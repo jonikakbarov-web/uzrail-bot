@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка: открывается ли нужный поезд</title>
+<style>body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;padding:20px;background:#f2f3f5;color:#14171a}h1{font-size:20px;margin:0 0 8px}p{color:#5f6670;margin:0 0 16px;font-size:14px}a{display:block;background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:#14171a;font-weight:600;word-break:break-all}a b{color:#e8590c;margin-right:8px}</style></head>
+<body><h1>Открывает ли приложение сразу поиск?</h1>
+<p>Каждая ссылка просит приложение показать поезда <b>Самарканд → Ташкент на 07.12.2026</b>. Нажимай по очереди. Если приложение откроется <u>не на главной</u>, а на этом маршруте или списке поездов — напиши номер. Если открывается просто главная — жми следующую.</p>
+<div id="l"></div>
+<script>
+const S='com.axonlogic.uzrailway://', F='2900700', T='2900000', D='2026-12-07', DD='07.12.2026';
+const v=[
+ `trains?from=${F}&to=${T}&date=${D}`,
+ `trains/list?depStationCode=${F}&arvStationCode=${T}&date=${D}`,
+ `search?from=${F}&to=${T}&date=${D}`,
+ `search?depStationCode=${F}&arvStationCode=${T}&date=${D}`,
+ `home?from=${F}&to=${T}&date=${DD}`,
+ `ru/home?sf-code=${F}&st-code=${T}&date=${D}`,
+ `trains/${F}/${T}/${D}`,
+ `tickets?from=${F}&to=${T}&date=${D}`,
+ `train?number=768&date=${D}`,
+ `buy?from=${F}&to=${T}&date=${D}`,
+];
+const l=document.getElementById('l');
+v.forEach((p,i)=>{const a=document.createElement('a');a.href=S+p;a.innerHTML='<b>'+(i+1)+'</b>'+p;l.append(a);});
+</script></body></html>
